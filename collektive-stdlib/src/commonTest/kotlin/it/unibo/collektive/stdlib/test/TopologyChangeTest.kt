@@ -8,19 +8,17 @@
 
 package it.unibo.collektive.stdlib.test
 
-import it.unibo.collektive.aggregate.alignment.PerformanceProfile
-import it.unibo.collektive.aggregate.api.Aggregate
 import it.unibo.collektive.stdlib.spreading.gossipMax
 import it.unibo.collektive.stdlib.spreading.hopGradientCast
-import it.unibo.collektive.testing.Environment
-import it.unibo.collektive.testing.Position
 import it.unibo.collektive.testing.forEachPerformanceProfile
+import it.unibo.collektive.testing.mooreGrid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Regression: nodes 0, 1 and 2 are fully connected, then the 0-1 link is cut.
- * Node 0's only neighbor (2) then holds exactly node 0's own path through 1.
+ * Regression: in a fully connected 2x2 Moore grid, node 3 holds the max (or is the source),
+ * so nodes 0, 1 and 2 all store the same path through 3. When node 3 leaves,
+ * node 0's remaining neighbors (1 and 2) send exactly node 0's own state.
  *
  * Cause: when every neighbor value equals the local value, `Field.invoke` returned a `ConstantField`,
  * whose `default` was always the local value. The `null` default passed by `share(null, …)` /
@@ -29,26 +27,30 @@ import kotlin.test.assertEquals
  */
 class TopologyChangeTest {
 
-    private fun triangleThenCut(profile: PerformanceProfile, expected: Int, program: Aggregate<Int>.() -> Int) {
-        var cut = false
-        val env = Environment<Int>(profile) { _, a, b -> !(cut && setOf(a.id, b.id) == setOf(0, 1)) }
-        repeat(3) { id -> env.addNode(Position(id.toDouble(), 0.0, 0.0), 0) { program() } }
+    @Test
+    fun `gossipMax survives the max holder leaving`() = forEachPerformanceProfile { profile ->
+        val env = mooreGrid(2, 2, 0, profile) { gossipMax(localId) }
         repeat(3) { env.cycleInOrder() }
-        assertEquals(setOf(expected), env.status().values.toSet(), "not converged before the cut")
-        cut = true
-        // with retainTime = 1, node 0 drops node 1's last message at the second round after the cut
-        repeat(3) { env.cycleInOrder() }
-        assertEquals(setOf(expected), env.status().values.toSet())
+        assertEquals(setOf(3), env.status().values.toSet())
+        env.removeNode(3)
+        // before the fix, node 0 crashes in the second round, once node 3's last message expires
+        repeat(ROUNDS_AFTER_REMOVAL) { env.cycleInOrder() }
+        assertEquals(setOf(2), env.status().values.toSet())
     }
 
     @Test
-    fun `gossipMax survives cutting a link between two converged nodes`() = forEachPerformanceProfile { profile ->
-        val values = mapOf(0 to 0, 1 to 10, 2 to 0)
-        triangleThenCut(profile, expected = 10) { gossipMax(values.getValue(localId)) }
+    fun `hopGradientCast survives the source leaving`() = forEachPerformanceProfile { profile ->
+        val env = mooreGrid(2, 2, 0, profile) { hopGradientCast(source = localId == 3, local = localId) }
+        repeat(3) { env.cycleInOrder() }
+        assertEquals(setOf(3), env.status().values.toSet())
+        env.removeNode(3)
+        repeat(ROUNDS_AFTER_REMOVAL) { env.cycleInOrder() }
+        // with no source left, every node falls back to its local value
+        assertEquals(mapOf(0 to 0, 1 to 1, 2 to 2), env.status())
     }
 
-    @Test
-    fun `hopGradientCast survives cutting the link to the source`() = forEachPerformanceProfile { profile ->
-        triangleThenCut(profile, expected = 1) { hopGradientCast(source = localId == 1, local = localId) }
+    private companion object {
+        // stale paths through node 3 grow by one hop per round and are dropped once they would loop
+        const val ROUNDS_AFTER_REMOVAL = 10
     }
 }
