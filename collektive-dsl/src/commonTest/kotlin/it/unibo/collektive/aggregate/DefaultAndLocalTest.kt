@@ -115,6 +115,18 @@ class DefaultAndLocalTest {
         )
     }
 
+    // Regression: a field whose neighbors all equal the local value used to become a ConstantField
+    // with default = local value, silently dropping the default (crashed gossip/gradientCast with a null default).
+    @Test
+    fun `neighboring keeps the default when all neighbors equal the local value`() =
+        forEachPerformanceProfile { profile ->
+            val env = mooreGrid<Map<Int?, Int>?>(2, 1, null, profile) { _ ->
+                neighboring(default = -1, local = 7).toMapWithDefault()
+            }
+            env.cycleInOrder()
+            assertEquals(mapOf(null to -1, 1 to 7, 0 to 7), env.status().getValue(1))
+        }
+
     @Test
     fun `mapNeighborhood with a single lambda computes the default with a null id`() =
         forEachPerformanceProfile { profile ->
