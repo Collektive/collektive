@@ -16,9 +16,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Regression: in a fully connected 2x2 Moore grid, node 3 holds the max (or is the source),
- * so nodes 0, 1 and 2 all store the same path through 3. When node 3 leaves,
- * node 0's remaining neighbors (1 and 2) send exactly node 0's own state.
+ * Regression test
+ *
+ * ``Invalid neighbor data in nonLoopingPaths, the field default must be null, got:
+ * ϕ(
+ *    default: PathValue(distance=0, data=0.0, hops=[]),
+ *    constant: PathValue(distance=0, data=0.0, hops=[]), localId: 0, neighborsIDs: [2],
+ *  )''
  *
  * Cause: when every neighbor value equals the local value, `Field.invoke` returned a `ConstantField`,
  * whose `default` was always the local value. The `null` default passed by `share(null, …)` /
