@@ -19,6 +19,14 @@ macros:
         (1..3).forEach {
           ${{ code }}
         }
+      - |-
+        (1..3).map {
+          ${{ code }}
+        }
+      - |-
+        (1..3).forEachIndexed { _, _ ->
+          ${{ code }}
+        }
   - def: alignedOn(code)
     values:
       - |-
@@ -36,6 +44,14 @@ macros:
       - |-
         aggregate(0, PerformanceProfile.ForSimulation) {
           ${{ code }}
+        }
+  # The trailing statement makes the lambda return Unit, so the call is not wrapped in an implicit return
+  - def: aggregateNotLast(code)
+    values:
+      - |-
+        aggregate(0, PerformanceProfile.ForSimulation) {
+          ${{ code }}
+          Unit
         }
 
 parameters:
@@ -90,3 +106,29 @@ subjects:
       fun entry() {
         ${{ loop(aggregate(AGGREGATE)) }}
       }
+
+  # A fresh aggregate context opened inside each iteration has nothing to disambiguate
+  - name: "OutsideAggregateNotLast${{ prettify(AGGREGATE, loop(AGGREGATE)) }}"
+    code: |-
+      import it.unibo.collektive.Collektive.Companion.aggregate
+      import it.unibo.collektive.aggregate.alignment.PerformanceProfile
+      
+      fun entry() {
+        ${{ loop(aggregateNotLast(AGGREGATE)) }}
+      }
+
+  # INSIDE
+
+  - name: "IterationInsideAggregate${{ prettify(AGGREGATE, loop(AGGREGATE)) }}"
+    code: |-
+      import it.unibo.collektive.Collektive.Companion.aggregate
+      import it.unibo.collektive.aggregate.alignment.PerformanceProfile
+      
+      fun entry() {
+        ${{ aggregate(loop(AGGREGATE)) }}
+      }
+    outcomes:
+      warning: |-
+        Aggregate function '${{ AGGREGATE }}' is called inside a loop without explicit alignment.
+        This may cause the same execution path to trigger multiple interactions, resulting in ambiguous alignment.
+        Wrap the function call using ''alignedOn'' with a unique key to ensure consistent alignment.

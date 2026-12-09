@@ -49,6 +49,7 @@ data class FullPath(private val path: List<Any?>) : Path {
             if (cache.size >= MAX_CACHE_SIZE) {
                 val iterator = cache.iterator()
                 repeat(CACHE_CLEANUP_SIZE) {
+                    @Suppress("RETURN_VALUE_NOT_USED")
                     iterator.next()
                     iterator.remove()
                 }

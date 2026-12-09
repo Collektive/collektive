@@ -45,7 +45,7 @@ kotlinJvm {
         jvmTarget.set(targetJvm)
     }
     tasks.withType<Test> {
-        javaLauncher = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(11)) }
+        javaLauncher = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
         useJUnitPlatform()
         testLogging {
             showExceptions = true
