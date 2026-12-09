@@ -30,6 +30,13 @@ class IterationWithoutAlign {
                     `iteration with warning`("IterationExtAlign", functionName, iteration, expectedWarn(functionName))
                     `iteration without warning`("IterationWithNestedFun", functionName, iteration)
                     `iteration without warning`("OutsideAggregate", functionName, iteration)
+                    `iteration without warning`("OutsideAggregateNotLast", functionName, iteration)
+                    `iteration with warning`(
+                        "IterationInsideAggregate",
+                        functionName,
+                        iteration,
+                        expectedWarn(functionName),
+                    )
                 }
             }
         }
