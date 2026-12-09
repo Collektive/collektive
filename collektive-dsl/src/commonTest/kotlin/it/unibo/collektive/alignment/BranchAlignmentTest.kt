@@ -71,7 +71,7 @@ class BranchAlignmentTest {
     fun `A field should be projected when used in a body of a branch condition issue 171`() =
         forEachPerformanceProfile { profile ->
             val nm = NetworkManager()
-            (0..2).map { NetworkImplTest(nm, it) to it }.map { (net, id) ->
+            (0..2).map { NetworkImplTest(nm, it) to it }.forEach { (net, id) ->
                 aggregate(id, net, performanceProfile = profile) {
                     val outerField = neighboring(0)
                     assertEquals(id, outerField.neighbors.size)
@@ -95,7 +95,7 @@ class BranchAlignmentTest {
         body: Aggregate<Int>.(Field<Int, Int>) -> Field<Int, Int>,
     ) {
         val nm = NetworkManager()
-        (0..2).map { NetworkImplTest(nm, it) to it }.map { (net, id) ->
+        (0..2).map { NetworkImplTest(nm, it) to it }.forEach { (net, id) ->
             aggregate(id, net, performanceProfile = profile) {
                 exchange(0) { body(it) }
             }
