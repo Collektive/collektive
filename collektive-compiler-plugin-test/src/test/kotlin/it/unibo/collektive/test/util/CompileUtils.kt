@@ -115,6 +115,8 @@ internal object CompileUtils {
     val formsOfIteration = listOf(
         "For" to "a for loop",
         "ForEach" to "a 'forEach' call",
+        "Map" to "a 'map' call",
+        "ForEachIndexed" to "a 'forEachIndexed' call",
     )
 
     fun compileResource(name: String): Pair<ExitCode, CollectingMessageCollector> {
