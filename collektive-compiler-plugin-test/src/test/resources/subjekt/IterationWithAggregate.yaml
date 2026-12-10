@@ -19,6 +19,11 @@ macros:
         (1..3).forEach {
           ${{ code }}
         }
+      # The aggregate call is the lambda's result (implicit return); consumed to avoid unused-result warnings
+      - |-
+        (1..3).map {
+          ${{ code }}
+        }.forEach(::println)
   - def: alignedOn(code)
     values:
       - |-
@@ -37,6 +42,15 @@ macros:
         aggregate(0, PerformanceProfile.ForSimulation) {
           ${{ code }}
         }
+  - def: notReturned(code)
+    values:
+      - |-
+        val result = ${{ code }}
+        println(result)
+  - def: onProperty(code)
+    values:
+      - |-
+        agg.${{ code }}
 
 parameters:
   name: AGGREGATE
@@ -90,3 +104,28 @@ subjects:
       fun entry() {
         ${{ loop(aggregate(AGGREGATE)) }}
       }
+
+  # The aggregate call is not the last expression of the aggregate body: no implicit return delimits the scan
+  - name: "OutsideAggregateNotReturned${{ prettify(AGGREGATE, loop(AGGREGATE)) }}"
+    code: |-
+      import it.unibo.collektive.Collektive.Companion.aggregate
+      import it.unibo.collektive.aggregate.alignment.PerformanceProfile
+
+      fun entry() {
+        ${{ loop(aggregate(notReturned(AGGREGATE))) }}
+      }
+
+  # NO AGGREGATE DECLARATION IN SCOPE (the Aggregate comes from a property)
+
+  - name: "IterationOnProperty${{ prettify(AGGREGATE, loop(AGGREGATE)) }}"
+    code: |-
+      class Holder(val agg: Aggregate<Int>) {
+        fun entry() {
+          ${{ loop(onProperty(AGGREGATE)) }}
+        }
+      }
+    outcomes:
+      warning: |-
+        Aggregate function '${{ AGGREGATE }}' is called inside a loop without explicit alignment.
+        This may cause the same execution path to trigger multiple interactions, resulting in ambiguous alignment.
+        Wrap the function call using ''alignedOn'' with a unique key to ensure consistent alignment.

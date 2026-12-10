@@ -27,6 +27,11 @@ plugins {
 
 group = "it.unibo.collektive"
 
+multiJvm {
+    // Kotlin 2.5.0+ requires Java 17+.
+    jvmVersionForCompilation = 17
+}
+
 repositories {
     mavenCentral()
 }

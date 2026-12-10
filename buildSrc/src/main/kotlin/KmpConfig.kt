@@ -87,9 +87,27 @@ fun Project.configureKotlinMultiplatform() {
             }
             binaries.library()
         }
+        wasmJs {
+            browser {
+                testTask {
+                    useMocha {
+                        timeout = mochaTimeout
+                    }
+                }
+            }
+            nodejs {
+                testTask {
+                    useMocha {
+                        timeout = mochaTimeout
+                    }
+                }
+            }
+            d8()
+            binaries.library()
+        }
         @OptIn(ExperimentalWasmDsl::class)
         wasmWasi {
-            nodejs()
+            wasmtime()
             binaries.library()
         }
         val nativeSetup: KotlinNativeTarget.() -> Unit = {
@@ -101,10 +119,6 @@ fun Project.configureKotlinMultiplatform() {
 
         applyDefaultHierarchyTemplate()
 
-        androidNativeArm32(nativeSetup)
-        androidNativeArm64(nativeSetup)
-        androidNativeX86(nativeSetup)
-        androidNativeX64(nativeSetup)
         linuxX64(nativeSetup)
         linuxArm64(nativeSetup)
 
@@ -113,9 +127,9 @@ fun Project.configureKotlinMultiplatform() {
         macosArm64(nativeSetup)
         iosArm64(nativeSetup)
         iosSimulatorArm64(nativeSetup)
+        iosX64(nativeSetup)
         tvosArm64(nativeSetup)
         tvosSimulatorArm64(nativeSetup)
-        watchosArm32(nativeSetup)
         watchosArm64(nativeSetup)
         watchosDeviceArm64(nativeSetup)
         watchosSimulatorArm64(nativeSetup)

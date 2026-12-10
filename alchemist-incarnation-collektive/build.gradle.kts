@@ -35,6 +35,9 @@ kotlinJvm {
                 implementation(kotlin("reflect"))
                 implementation(libs.bundles.alchemist)
                 implementation(libs.bundles.kotlin.compiler)
+                // Alchemist brings the JSR-223 engine transitively: align it with the scripting compiler version
+                implementation(libs.kotlin.scripting.jsr223)
+                implementation(libs.kotlin.scripting.jvm.host)
                 implementation(libs.caffeine)
                 implementation(libs.kotlinx.serialization.core)
                 implementation(libs.slf4j)

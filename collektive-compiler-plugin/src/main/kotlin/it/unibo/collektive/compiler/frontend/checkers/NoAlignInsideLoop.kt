@@ -27,12 +27,13 @@ import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirFunctionCallChecker
+import org.jetbrains.kotlin.fir.declarations.FirDeclaration
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.expressions.FirArgumentList
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall
 import org.jetbrains.kotlin.fir.expressions.FirLoop
-import org.jetbrains.kotlin.fir.expressions.FirReturnExpression
 import org.jetbrains.kotlin.fir.expressions.allReceiverExpressions
+import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
 import org.jetbrains.kotlin.fir.types.classId
 import org.jetbrains.kotlin.fir.types.resolvedType
 
@@ -106,12 +107,13 @@ object NoAlignInsideLoop : FirFunctionCallChecker(MppCheckerKind.Common) {
      * lacking an explicit alignment boundary.
      */
     private fun CheckerContext.isIteratedWithoutAlignedOn(): Boolean {
-        val outermostAggregateDeclaration = containingDeclarations.firstOrNull { it.isAggregate(this) }
-        val elements = containingElements
-            .takeLastWhile {
-                it !is FirReturnExpression && it !is FirNamedFunction && it != outermostAggregateDeclaration
-            }
-
+        val outermostAggregateDeclaration: FirBasedSymbol<*>? = containingDeclarations.firstOrNull {
+            it.isAggregate(this)
+        }
+        val elements = containingElements.takeLastWhile {
+            // stop when it is a function definition, or when we reach the outermost aggregate symbol
+            it !is FirNamedFunction && !(it is FirDeclaration && it.symbol == outermostAggregateDeclaration)
+        }
         val scanner = elements.toMutableList()
         var iteratedWithoutAlignedOn = false
         while (scanner.isNotEmpty() && !iteratedWithoutAlignedOn) {

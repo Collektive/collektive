@@ -46,7 +46,6 @@ object CollektiveK2JVMCompiler {
         reportOutputFiles = true
         reportPerf = false
         multiPlatform = false
-        noCheckActual = true
         val classpath = checkNotNull(classpathFromClassloader(Thread.currentThread().contextClassLoader)) {
             "Empty classpath from current classloader." +
                 "Likely a bug in alchemist-incarnation-collective's Kotlin compiler facade"

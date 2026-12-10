@@ -8,20 +8,17 @@
 
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     java
+    alias(libs.plugins.multiJvmTesting)
 }
 
 apply(plugin = libs.plugins.kotlin.jvm.id)
 
-val targetJvm = JvmTarget.JVM_11
-
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(targetJvm.target.substringAfterLast('.').toInt()))
-    }
+multiJvm {
+    // Kotlin 2.5.0+ requires Java 17+.
+    jvmVersionForCompilation = 17
 }
 
 kotlinJvm {
@@ -40,14 +37,10 @@ kotlinJvm {
                 implementation(collektive("stdlib"))
                 implementation(kotlin("test"))
                 implementation(rootProject.libs.bundles.kotest)
-                implementation(libs.javap)
                 implementation(libs.kotlinpoet)
                 implementation(libs.subjekt)
             }
         }
-    }
-    compilerOptions {
-        jvmTarget.set(targetJvm)
     }
     tasks.withType<Test> {
         useJUnitPlatform()

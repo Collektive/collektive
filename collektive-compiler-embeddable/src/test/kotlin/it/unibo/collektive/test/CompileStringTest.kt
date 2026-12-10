@@ -8,7 +8,6 @@
 
 package it.unibo.collektive.test
 
-import com.sun.tools.javap.Main as Javap
 import io.kotest.core.spec.style.FreeSpec
 import io.kotest.matchers.ints.beGreaterThan
 import io.kotest.matchers.nulls.beNull
@@ -19,6 +18,7 @@ import io.kotest.matchers.string.beBlank
 import it.unibo.collektive.compiler.CollektiveK2JVMCompiler
 import java.io.ByteArrayOutputStream
 import java.io.PrintWriter
+import java.util.spi.ToolProvider
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.listDirectoryEntries
 import org.jetbrains.kotlin.cli.common.ExitCode
@@ -43,8 +43,10 @@ class CompileStringTest : FreeSpec({
             "bytecode with calls to the alignment method" {
                 val disassembled =
                     ByteArrayOutputStream().use { outputStream ->
-                        val writer = PrintWriter(outputStream)
-                        Javap.run(arrayOf("-c", compiledFile.absolutePath), writer)
+                        PrintWriter(outputStream, true).use { writer ->
+                            val javap = ToolProvider.findFirst("javap").orElseThrow()
+                            javap.run(writer, writer, "-c", compiledFile.absolutePath) shouldBe 0
+                        }
                         outputStream.toString()
                     }
                 disassembled shouldNot beNull()

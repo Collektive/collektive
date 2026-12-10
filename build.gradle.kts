@@ -30,6 +30,7 @@ plugins {
     alias(libs.plugins.taskTree)
     id("it.unibo.collektive.collektive-plugin")
 }
+
 val reportMerge = tasks.register<ReportMergeTask>("reportMerge") {
     group = "verification"
     description = "Merges the SARIF reports of all static analysis tools into a single file."
@@ -58,6 +59,19 @@ allprojects {
         apply(plugin = taskTree.id)
     }
     apply(plugin = "it.unibo.collektive.collektive-plugin")
+
+    /*
+     * The Kotlin compiler (used in-process by some tests) reflectively reads every static field of some classes
+     * (e.g., KtNodeTypes) expecting IElementType instances: the synthetic `$jacocoData` field added by Kover's
+     * instrumentation makes it crash.
+     */
+    kover {
+        currentProject {
+            instrumentation {
+                excludedClasses.add("org.jetbrains.kotlin.*")
+            }
+        }
+    }
 
     powerAssert {
         val kotlinAssertions = listOf(

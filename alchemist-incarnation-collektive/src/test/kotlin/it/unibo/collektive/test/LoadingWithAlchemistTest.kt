@@ -27,7 +27,6 @@ class LoadingWithAlchemistTest {
     @Test
     fun `test loading and running from resource folder`() {
         ClassPathScanner.resourcesMatching(".*\\.ya?ml", "it.unibo.collektive").forEach { simulationFile ->
-            checkNotNull(Regex(".*/([^/]+?)$").matchEntire(simulationFile.path)).destructured
             val loader = LoadAlchemist.from(simulationFile)
             assertNotNull(loader)
             val simulation = loader.getDefault<Any, Nothing>()

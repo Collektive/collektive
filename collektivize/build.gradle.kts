@@ -109,8 +109,12 @@ gradlePlugin {
 
 dokka {
     dokkaSourceSets.named("main") {
-        // The DSL files are copied from collektive-dsl only to compile the generator: they are documented there.
-        sourceRoots.setFrom(layout.projectDirectory.dir("src/main/kotlin"))
+        /*
+         * The DSL files are copied from collektive-dsl only to compile the generator: they are documented there.
+         * They must stay among the analyzed sources for KDoc links (e.g., [Field]) to resolve,
+         * but are suppressed from the generated documentation.
+         */
+        suppressedFiles.from(dslSource)
     }
 }
 

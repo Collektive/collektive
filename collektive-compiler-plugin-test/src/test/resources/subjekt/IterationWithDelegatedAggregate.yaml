@@ -19,6 +19,11 @@ macros:
         (1..3).forEach {
           ${{ code }}
         }
+      # The aggregate call is the lambda's result (implicit return); consumed to avoid unused-result warnings
+      - |-
+        (1..3).map {
+          ${{ code }}
+        }.forEach(::println)
   - def: alignedOn(code)
     values:
       - |-
