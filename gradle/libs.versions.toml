@@ -72,7 +72,7 @@ kotlin-qa = "org.danilopianini.gradle-kotlin-qa:1.10.2"
 kotlinx-benchmark = { id = "org.jetbrains.kotlinx.benchmark", version.ref = "kotlinx-benchmark" }
 kotlinx-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kover = "org.jetbrains.kotlinx.kover:0.9.11"
-ksp = "com.google.devtools.ksp:2.3.14"
+ksp = "com.google.devtools.ksp:2.3.15"
 power-assert = { id = "org.jetbrains.kotlin.plugin.power-assert", version.ref = "kotlin" }
 multiJvmTesting = "org.danilopianini.multi-jvm-test-plugin:4.5.11"
 publishOnCentral = "org.danilopianini.publish-on-central:9.3.3"
