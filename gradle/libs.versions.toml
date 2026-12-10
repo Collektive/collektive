@@ -2,7 +2,7 @@
 alchemist = "50.0.8"
 arrow = "2.3.0.1"
 build-config = "6.1.2"
-dokka = "2.3.0"
+dokka = "2.3.1"
 kotest = "6.2.7"
 kotlinx-benchmark = "0.5.0"
 kotlin = "2.5.0"
