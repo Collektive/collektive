@@ -74,6 +74,6 @@ kotlinx-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", vers
 kover = "org.jetbrains.kotlinx.kover:0.9.11"
 ksp = "com.google.devtools.ksp:2.3.14"
 power-assert = { id = "org.jetbrains.kotlin.plugin.power-assert", version.ref = "kotlin" }
-multiJvmTesting = "org.danilopianini.multi-jvm-test-plugin:4.5.11"
+multiJvmTesting = "org.danilopianini.multi-jvm-test-plugin:4.5.16"
 publishOnCentral = "org.danilopianini.publish-on-central:9.3.3"
 taskTree = "com.dorongold.task-tree:4.0.2"
