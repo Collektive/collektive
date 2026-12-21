@@ -70,6 +70,16 @@ fun Project.configureKotlinMultiplatform() {
             }
         }
         val mochaTimeout = 60.minutes.inWholeMilliseconds.toString()
+        // Browser tests on wasmJs run mocha inside Karma, which ignores useMocha { timeout }: pass it via a Karma config file
+        val karmaConfigDir = layout.buildDirectory.dir("karma.config.d")
+        val writeKarmaMochaTimeout = tasks.register("writeKarmaMochaTimeout") {
+            val configFile = karmaConfigDir.map { it.file("mocha-timeout.js") }
+            inputs.property("mochaTimeout", mochaTimeout)
+            outputs.file(configFile)
+            doLast {
+                configFile.get().asFile.writeText("config.set({ client: { mocha: { timeout: $mochaTimeout } } });\n")
+            }
+        }
         js {
             browser {
                 testTask {
@@ -90,8 +100,10 @@ fun Project.configureKotlinMultiplatform() {
         wasmJs {
             browser {
                 testTask {
-                    useMocha {
-                        timeout = mochaTimeout
+                    dependsOn(writeKarmaMochaTimeout)
+                    useKarma {
+                        useChromeHeadless()
+                        useConfigDirectory(karmaConfigDir.get().asFile)
                     }
                 }
             }
