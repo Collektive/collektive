@@ -69,9 +69,23 @@ fun Project.configureKotlinMultiplatform() {
                 }
             }
         }
+        val testTimeout = 60.minutes.inWholeMilliseconds
         fun KotlinJsSubTargetDsl.withMocha() = testTask {
             useMocha {
-                timeout = 60.minutes.inWholeMilliseconds.toString()
+                timeout = testTimeout.toString()
+            }
+        }
+        // Wasm browser tests ignore useMocha and run in Karma, whose timeouts can only be set via JS
+        fun KotlinJsSubTargetDsl.withKarma() = testTask {
+            useKarma {
+                useChromeHeadless()
+                useConfigDirectory(temporaryDir)
+            }
+            doFirst {
+                temporaryDir.resolve("timeouts.js").writeText(
+                    "config.set({ client: { mocha: { timeout: $testTimeout } }, " +
+                        "browserNoActivityTimeout: $testTimeout, pingTimeout: $testTimeout });",
+                )
             }
         }
         js {
@@ -80,14 +94,14 @@ fun Project.configureKotlinMultiplatform() {
             binaries.library()
         }
         wasmJs {
-            browser { withMocha() }
-            nodejs { withMocha() }
+            browser { withKarma() }
+            nodejs()
             d8()
             binaries.library()
         }
         @OptIn(ExperimentalWasmDsl::class)
         wasmWasi {
-            wasmtime { withMocha() }
+            wasmtime()
             binaries.library()
         }
         val nativeSetup: KotlinNativeTarget.() -> Unit = {
