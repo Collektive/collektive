@@ -96,7 +96,7 @@ inline fun <reified ID : Comparable<ID>> Aggregate<ID>.weightedGradientCast(
 ): Double = exchanging(0.0) { received: Field<ID, Double> ->
     val parent = findParent(potential, selectParent)
     val toSpread = if (parent == localId) local else received[parent]
-    val childrenWeights = neighboring(parent to weight).mapValues { (itsParent, itsWeight) ->
+    val childrenWeights = neighboring(parent to weight).mapValues { [itsParent, itsWeight] ->
         if (itsParent == localId) itsWeight else 0.0
     }
     val total = childrenWeights.neighbors.values.sum()

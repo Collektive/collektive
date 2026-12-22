@@ -62,8 +62,8 @@ inline fun <reified ID : Comparable<ID>> Aggregate<ID>.spawnAndDestroy(
     val children = neighboring(parent).neighbors.values.countMatching { it == localId }
     val neighborPositions = neighboring(position).neighbors.values.list
     val observed = listOf(potential, localSuccess, success, resource)
-    val (lastChanged, _) = evolve(now to observed) { last ->
-        last.takeIf { (_, lastObserved) -> lastObserved == observed } ?: (now to observed)
+    val [lastChanged, _] = evolve(now to observed) { last ->
+        last.takeIf { [_, lastObserved] -> lastObserved == observed } ?: (now to observed)
     }
     val enoughTime = now > lastChanged + minSpawnWait
     val unchangedSinceLastRound = now > lastChanged
@@ -112,11 +112,11 @@ internal fun spawnAngle(neighborAngles: List<Double>, maxChildren: Int, random: 
     val sorted = neighborAngles.sorted()
     val freeSectors = (sorted + (sorted.first() + 2 * PI))
         .zipWithNext { from, to -> from to to - from }
-        .filter { (_, arc) -> arc >= 2 * PI / maxChildren }
+        .filter { [_, arc] -> arc >= 2 * PI / maxChildren }
         .ifEmpty { return null }
-    val cumulativeArcs = freeSectors.map { (_, arc) -> arc }.runningReduce(Double::plus)
+    val cumulativeArcs = freeSectors.map { [_, arc] -> arc }.runningReduce(Double::plus)
     val target = random.nextDouble(cumulativeArcs.last())
-    val (from, arc) = freeSectors[cumulativeArcs.indexOfFirst { target < it }]
+    val [from, arc] = freeSectors[cumulativeArcs.indexOfFirst { target < it }]
     return (from + arc / 2 + random.nextGaussian() * PI / maxChildren).coerceIn(from, from + arc)
 }
 
