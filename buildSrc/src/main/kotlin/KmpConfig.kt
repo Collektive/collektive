@@ -15,7 +15,6 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.gradle.api.tasks.util.PatternFilterable
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.kotlin.dsl.project
 import org.gradle.plugin.use.PluginDependency
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -26,6 +25,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import kotlin.time.Duration.Companion.minutes
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsSubTargetDsl
 
 val Provider<PluginDependency>.id: String get() = get().pluginId
 
@@ -69,57 +69,25 @@ fun Project.configureKotlinMultiplatform() {
                 }
             }
         }
-        val mochaTimeout = 60.minutes.inWholeMilliseconds.toString()
-        // Browser tests on wasmJs run mocha inside Karma, which ignores useMocha { timeout }: pass it via a Karma config file
-        val karmaConfigDir = layout.buildDirectory.dir("karma.config.d")
-        val writeKarmaMochaTimeout = tasks.register("writeKarmaMochaTimeout") {
-            val configFile = karmaConfigDir.map { it.file("mocha-timeout.js") }
-            inputs.property("mochaTimeout", mochaTimeout)
-            outputs.file(configFile)
-            doLast {
-                configFile.get().asFile.writeText("config.set({ client: { mocha: { timeout: $mochaTimeout } } });\n")
+        fun KotlinJsSubTargetDsl.withMocha() = testTask {
+            useMocha {
+                timeout = 60.minutes.inWholeMilliseconds.toString()
             }
         }
         js {
-            browser {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
-            nodejs {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
+            browser { withMocha() }
+            nodejs { withMocha() }
             binaries.library()
         }
         wasmJs {
-            browser {
-                testTask {
-                    dependsOn(writeKarmaMochaTimeout)
-                    useKarma {
-                        useChromeHeadless()
-                        useConfigDirectory(karmaConfigDir.get().asFile)
-                    }
-                }
-            }
-            nodejs {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
+            browser { withMocha() }
+            nodejs { withMocha() }
             d8()
             binaries.library()
         }
         @OptIn(ExperimentalWasmDsl::class)
         wasmWasi {
-            wasmtime()
+            wasmtime { withMocha() }
             binaries.library()
         }
         val nativeSetup: KotlinNativeTarget.() -> Unit = {
