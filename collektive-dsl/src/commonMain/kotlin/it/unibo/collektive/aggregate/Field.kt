@@ -126,7 +126,7 @@ sealed interface Field<ID : Any, out T> {
             return when {
                 others.isEmpty() -> PointwiseField(context, localId, default, localValue)
                 others.values.all { it == localValue } ->
-                    ConstantField(context, localId, localValue, others.keys.asSequence())
+                    ConstantField(context, localId, localValue, others.keys.asSequence(), default)
                 else -> ArrayBasedField(context, default, localId, localValue, others.map { it.toFieldEntry() })
             }
         }
@@ -257,7 +257,8 @@ internal class ConstantField<ID : Any, T>(
     localId: ID,
     localValue: T,
     val neighborsIDs: Sequence<ID>,
-) : AbstractField<ID, T>(context, localValue, localId, localValue) {
+    default: T = localValue,
+) : AbstractField<ID, T>(context, default, localId, localValue) {
 
     override val all: CollapseAll<FieldEntry<ID, T>> get() =
         SequenceBackedCollapse(neighborsAsSequence() + local)
