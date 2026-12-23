@@ -15,7 +15,6 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.gradle.api.tasks.util.PatternFilterable
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.kotlin.dsl.project
 import org.gradle.plugin.use.PluginDependency
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -26,6 +25,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import kotlin.time.Duration.Companion.minutes
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsSubTargetDsl
 
 val Provider<PluginDependency>.id: String get() = get().pluginId
 
@@ -69,39 +69,33 @@ fun Project.configureKotlinMultiplatform() {
                 }
             }
         }
-        val mochaTimeout = 60.minutes.inWholeMilliseconds.toString()
+        val testTimeout = 60.minutes.inWholeMilliseconds
+        fun KotlinJsSubTargetDsl.withMocha() = testTask {
+            useMocha {
+                timeout = testTimeout.toString()
+            }
+        }
+        // Wasm browser tests ignore useMocha and run in Karma, whose timeouts can only be set via JS
+        fun KotlinJsSubTargetDsl.withKarma() = testTask {
+            useKarma {
+                useChromeHeadless()
+                useConfigDirectory(temporaryDir)
+            }
+            doFirst {
+                temporaryDir.resolve("timeouts.js").writeText(
+                    "config.set({ client: { mocha: { timeout: $testTimeout } }, " +
+                        "browserNoActivityTimeout: $testTimeout, pingTimeout: $testTimeout });",
+                )
+            }
+        }
         js {
-            browser {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
-            nodejs {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
+            browser { withMocha() }
+            nodejs { withMocha() }
             binaries.library()
         }
         wasmJs {
-            browser {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
-            nodejs {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
+            browser { withKarma() }
+            nodejs()
             d8()
             binaries.library()
         }
