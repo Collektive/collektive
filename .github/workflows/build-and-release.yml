@@ -157,12 +157,14 @@ jobs:
           signing-password: ${{ secrets.GPG_PASSPHRASE }}
 
   success:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     needs:
       - release
       - build
       - build-website
     if: always()
     steps:
-      - name: Verify that no job failed or was cancelled
-        run: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+      - name: Verify that every job succeeded or was skipped
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'all(. == "success" or . == "skipped")' <<< "$RESULTS"
