@@ -5,11 +5,33 @@ on:
   workflow_dispatch:
 
 jobs:
+  # macOS runners are scarce: they are used only on master
+  compute-exclusions:
+    runs-on: ubuntu-slim
+    outputs:
+      exclude: ${{ steps.macos.outputs.exclude || '[]' }}
+    steps:
+      - name: Checkout
+        if: github.ref != 'refs/heads/master'
+        uses: actions/checkout@v7.0.1
+      - name: Exclude macOS outside master
+        id: macos
+        if: github.ref != 'refs/heads/master'
+        run: |
+          exclude=$(
+            grep -oE 'macos-[0-9.]+' .github/workflows/build-and-release.yml |
+              jq -cnR '[inputs] | unique | map({ os: . })'
+          )
+          echo "exclude=$exclude" >> "$GITHUB_OUTPUT"
+
   build:
+    needs:
+      - compute-exclusions
     strategy:
       fail-fast: false
       matrix:
         os: [ windows-2025, macos-26, ubuntu-26.04 ]
+        exclude: ${{ fromJSON(needs.compute-exclusions.outputs.exclude) }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Find if secrets are available
@@ -26,21 +48,11 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      - name: Determine dry-run flag
-        id: check_branch
-        shell: bash
-        run: |
-          ruby << 'RUBY' >> $GITHUB_OUTPUT
-            branch = ENV['GITHUB_REF'].sub(/^refs\/heads\//, '')
-            keywords = %w[] # %w[gradle publishoncentral]
-            dry = keywords.any? { |kw| branch.include?(kw) } ? '' : '--dry-run'
-            puts "dry_run=#{dry}"
-          RUBY
       - uses: DanySK/build-check-deploy-gradle-action@4.0.53
         with:
           check-command: |
-            ./gradlew check koverXmlReport :collektive-compiler-plugin:check :collektive-gradle-plugin:check :collektivize:check --parallel
-          should-deploy: ${{ runner.os == 'macOS' && steps.detect-secrets.outputs.has-secrets == 'true' }} # Deploy from macOS since it supports all the platforms
+            ./gradlew check koverXmlReport :collektive-compiler-plugin:check :collektive-gradle-plugin:check :collektivize:check
+          should-deploy: ${{ runner.os == 'Linux' && steps.detect-secrets.outputs.has-secrets == 'true' }}
           deploy-command: |
             # Compute all tasks to be executed
             projects=( "" ":collektive-compiler-plugin:" ":collektive-gradle-plugin:" ":collektivize:" )
@@ -51,7 +63,7 @@ jobs:
                 GRADLE_TASKS+=( "$p$t" )
               done
             done
-            ./gradlew "${GRADLE_TASKS[@]}" ${{ steps.check_branch.outputs.dry_run }}
+            ./gradlew "${GRADLE_TASKS[@]}" --dry-run
           should-run-codecov: ${{ runner.os == 'Linux' }}
           codecov-directory: build/reports/kover
           codecov-token: ${{ secrets.CODECOV_TOKEN }}
@@ -162,6 +174,7 @@ jobs:
       - release
       - build
       - build-website
+      - compute-exclusions
     if: always()
     steps:
       - name: Verify that every job succeeded or was skipped

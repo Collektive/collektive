@@ -2,8 +2,9 @@ name: CI/CD
 
 on:
   push:
-    branches-ignore:
-      - 'dependabot/**'
+    # Pull requests are built through the pull_request event
+    branches:
+      - master
     paths-ignore:
       - 'CHANGELOG.md'
       - 'LICENSE'
@@ -14,33 +15,43 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Shared with full-ci-on-label.yml, so that runs on the same pull request supersede each other
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
-  cancel-in-progress: ${{ !contains(github.ref, 'master') }}
+  group: ci-cd-${{ github.event.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
-#  debug:
-#    runs-on: ubuntu-latest
-#    steps:
-#      - run: |
-#          echo "github.event_name=${{github.event_name}}"
-#          echo "github.event.pull_request.head.repo.full_name=${{github.event.pull_request.head.repo.full_name}}"
-#          echo "github.repository=${{github.repository}}"
-#          echo "github.head_ref=${{github.head_ref}}"
-  dispatcher:
-#    needs:
-#      - debug
+  # Quick CI: default for pull requests
+  quick-check:
+    if: >-
+      github.event_name == 'pull_request'
+      && !startsWith(github.head_ref, 'mergify/merge-queue/')
+      && !contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-26.04
-    # For PRs execute only on commit since the branch protection require the branch to be up-to-date (optimize the workflow).
-    # Triggers the executions if an external PR is opened.
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: DanySK/build-check-deploy-gradle-action@4.0.53
+        with:
+          build-command: true
+          # Static analysis and JVM tests only: the other targets are tested by the full CI
+          check-command: |
+            ./gradlew detektAll ktlintCheck jvmTest test koverXmlReport :collektive-compiler-plugin:check :collektive-gradle-plugin:check :collektivize:check
+          should-run-codecov: true
+          codecov-directory: build/reports/kover
+          codecov-token: ${{ secrets.CODECOV_TOKEN }}
+          should-deploy: false
+  # Full CI: pushes to master, manual dispatch, merge queue draft pull requests (mergify/merge-queue/*),
+  # and pull requests labeled `full-ci` (Mergify adds the label to pull requests that failed in the queue)
+  ci-cd:
     if: >-
       github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name != github.repository
-      || startsWith(github.head_ref, 'dependabot/')
-    steps:
-      - run: 'true'
-  ci-cd:
-    needs: [ dispatcher ]
+      || startsWith(github.head_ref, 'mergify/merge-queue/')
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
     uses: ./.github/workflows/build-and-release.yml
     permissions:
       contents: write
