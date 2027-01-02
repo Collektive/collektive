@@ -1,11 +1,12 @@
 /*
- * Copyright (c) 2025, Danilo Pianini, Nicolas Farabegoli, Elisa Tronetti,
+ * Copyright (c) 2023-2027, Danilo Pianini, Nicolas Farabegoli, Elisa Tronetti,
  * and all authors listed in the `build.gradle.kts` and the generated `pom.xml` file.
  *
  * This file is part of Collektive, and is distributed under the terms of the Apache License 2.0,
  * as described in the LICENSE file in this project's repository's top directory.
  */
 
+import kotlin.time.Duration.Companion.minutes
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.artifacts.dsl.DependencyHandler
@@ -15,17 +16,18 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.gradle.api.tasks.util.PatternFilterable
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.kotlin.dsl.project
 import org.gradle.plugin.use.PluginDependency
+import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-import kotlin.time.Duration.Companion.minutes
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsBrowserDsl
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsSubTargetDsl
 
 val Provider<PluginDependency>.id: String get() = get().pluginId
 
@@ -69,39 +71,30 @@ fun Project.configureKotlinMultiplatform() {
                 }
             }
         }
-        val mochaTimeout = 60.minutes.inWholeMilliseconds.toString()
+        val jsTestTimeout = 60.minutes
+        @OptIn(ExperimentalJsTestDsl::class)
+        fun KotlinJsSubTargetDsl.configureTests(): Unit = when (this) {
+            is KotlinJsBrowserDsl -> test {
+                timeout = jsTestTimeout
+                headless = true
+                chromium()
+                firefox()
+                webkit()
+            }
+            else -> testTask {
+                useMocha {
+                    timeout = jsTestTimeout.inWholeMilliseconds.toString()
+                }
+            }
+        }
         js {
-            browser {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
-            nodejs {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
+            browser { configureTests() }
+            nodejs { configureTests() }
             binaries.library()
         }
         wasmJs {
-            browser {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
-            nodejs {
-                testTask {
-                    useMocha {
-                        timeout = mochaTimeout
-                    }
-                }
-            }
+            browser { configureTests() }
+            nodejs()
             d8()
             binaries.library()
         }

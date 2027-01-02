@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2026, Danilo Pianini, Nicolas Farabegoli, Elisa Tronetti,
+ * Copyright (c) 2023-2027, Danilo Pianini, Nicolas Farabegoli, Elisa Tronetti,
  * and all authors listed in the `build.gradle.kts` and the generated `pom.xml` file.
  *
  * This file is part of Collektive, and is distributed under the terms of the Apache License 2.0,
@@ -81,7 +81,7 @@ class FieldOpsTest {
     @Test
     fun `An empty field when mapped only the local value should be transformed`() {
         assertEquals(
-            Field(mockedContext, "localVal-mapped", 0, others = mapOf()),
+            Field(mockedContext, "localVal-mapped", 0, others = emptyMap()),
             emptyField.mapValues { "$it-mapped" },
         )
     }

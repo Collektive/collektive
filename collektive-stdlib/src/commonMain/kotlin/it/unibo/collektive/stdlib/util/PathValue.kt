@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2026, Danilo Pianini, Nicolas Farabegoli, Elisa Tronetti,
+ * Copyright (c) 2023-2027, Danilo Pianini, Nicolas Farabegoli, Elisa Tronetti,
  * and all authors listed in the `build.gradle.kts` and the generated `pom.xml` file.
  *
  * This file is part of Collektive, and is distributed under the terms of the Apache License 2.0,
@@ -31,16 +31,12 @@ import kotlinx.serialization.Serializable
  *                        as a [PathValue] containing the path's hops, distance, and associated value.
  * @return A sequence of paths filtered based on the coherence criterion, preserving only valid paths.
  */
-@OptIn(DelicateCollektiveApi::class)
 @PublishedApi
-internal inline fun <
-    reified Distance,
-    reified ID,
-    reified Value,
-    > Sequence<PathValue<ID, Value, Distance>>.filterPathsTraversingOppositeDirections(): Sequence<
-    PathValue<ID, Value, Distance>,
-    >
-where Distance : Comparable<Distance>, ID : Any {
+internal fun <
+    ID : Any,
+    V,
+    D : Comparable<D>,
+    > Sequence<PathValue<ID, V, D>>.filterPathsTraversingOppositeDirections(): Sequence<PathValue<ID, V, D>> {
     val pathsHopSets = associate { it.nextHop to it.hops.toSet() }
     return filter { reference ->
         /*
@@ -86,7 +82,7 @@ internal inline fun <reified Distance, reified ID, reified Value> Aggregate<ID>.
     crossinline accumulateData: (Distance, Distance, Value) -> Value,
     crossinline accumulateDistance: Reducer<Distance>,
 ): Sequence<PathValue<ID, Value, Distance>>
-where Distance : Comparable<Distance>, ID : Any {
+    where Distance : Comparable<Distance>, ID : Any {
     check(neighborData.default == null) {
         "Invalid neighbor data in nonLoopingPaths, the field default must be null, got: $neighborData"
     }
